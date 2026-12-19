@@ -1,4 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,11 +18,6 @@ kotlin {
 		}
 	}
 	jvm()
-	js {
-		browser()
-		binaries.executable()
-	}
-	@OptIn(ExperimentalWasmDsl::class)
 	wasmJs {
 		browser()
 		binaries.executable()
@@ -58,6 +52,7 @@ kotlin {
 		}
 		commonMain.dependencies {
 			api(project(":core"))
+			implementation(libs.kotlinx.serialization.json)
 			implementation(libs.compose.runtime)
 			implementation(libs.compose.foundation)
 			implementation(libs.compose.material3)
@@ -69,9 +64,6 @@ kotlin {
 		}
 		commonTest.dependencies {
 			implementation(libs.kotlin.test)
-		}
-		jsMain.dependencies {
-			implementation(libs.wrappers.browser)
 		}
 		getByName("androidDeviceTest").dependencies {
 			implementation(libs.androidx.testRunner)

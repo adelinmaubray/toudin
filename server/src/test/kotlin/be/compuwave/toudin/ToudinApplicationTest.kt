@@ -1,24 +1,25 @@
 package be.compuwave.toudin
 
+import be.compuwave.toudin.models.User
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.http.MediaType
+import org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 
 @SpringBootTest
-@AutoConfigureMockMvc
 class ToudinApplicationTest {
 	@Autowired
-	private lateinit var mockMvc: MockMvc
+	private lateinit var requestMappingHandlerAdapter: RequestMappingHandlerAdapter
 
 	@Test
-	fun testRoot() {
-		mockMvc.perform(get("/"))
-			.andExpect(status().isOk)
-			.andExpect(content().string("Hello, Spring Boot!"))
+	fun kotlinSerializationHandlesSerializableModels() {
+		val selectedConverter = requestMappingHandlerAdapter.messageConverters.firstOrNull {
+			it.canWrite(User::class.java, MediaType.APPLICATION_JSON)
+		}
+
+		assertTrue(selectedConverter is KotlinSerializationJsonHttpMessageConverter)
 	}
 }

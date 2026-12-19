@@ -12,6 +12,7 @@ kotlin {
 }
 dependencies {
 	implementation(project(":app:shared"))
+	implementation(libs.kotlinx.serialization.json)
 	
 	implementation(libs.androidx.activity.compose)
 	

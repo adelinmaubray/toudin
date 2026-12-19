@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)
 	alias(libs.plugins.composeMultiplatform)
@@ -7,12 +5,6 @@ plugins {
 }
 
 kotlin {
-	js {
-		browser()
-		binaries.executable()
-	}
-	
-	@OptIn(ExperimentalWasmDsl::class)
 	wasmJs {
 		browser()
 		binaries.executable()
@@ -21,6 +13,7 @@ kotlin {
 	sourceSets {
 		commonMain.dependencies {
 			implementation(project(":app:shared"))
+			implementation(libs.kotlinx.serialization.json)
 			
 			implementation(libs.compose.ui)
 		}

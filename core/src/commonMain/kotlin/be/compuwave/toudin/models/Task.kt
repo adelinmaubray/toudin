@@ -1,7 +1,9 @@
 package be.compuwave.toudin.models
 
 import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class Task(private val id: Long,
 				private val subtasks: kotlin.collections.List<Task>,
 				private val dueDate: LocalDateTime?,
