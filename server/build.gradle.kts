@@ -11,18 +11,28 @@ springBoot {
 	mainClass.set("be.compuwave.toudin.ToudinApplicationKt")
 }
 
+tasks.processResources {
+	val applicationProperties = mapOf(
+		"applicationTitle" to rootProject.name,
+		"applicationVersion" to project.version.toString()
+	)
+	inputs.properties(applicationProperties)
+	filesMatching("config/application.yml") {
+		expand(applicationProperties)
+	}
+}
+
 dependencies {
 	api(project(":core"))
 	// Kotlin
 	implementation(libs.spring.boot.kotlinx.serialization.json)
 	implementation(libs.kotlinx.serialization.json)
-	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	
 	// Spring
-	implementation("org.springframework.boot:spring-boot-starter-web")
-	implementation("org.springframework.boot:spring-boot-starter-actuator")
-	developmentOnly("org.springframework.boot:spring-boot-devtools")
-	testImplementation("org.springframework.boot:spring-boot-starter-test")
+	implementation(libs.spring.boot.starter.web)
+	implementation(libs.spring.boot.starter.actuator)
+	developmentOnly(libs.spring.boot.devtools)
+	testImplementation(libs.spring.boot.starter.test)
 }
 
 tasks.test {
