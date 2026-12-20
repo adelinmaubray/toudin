@@ -1,38 +1,33 @@
 plugins {
 	alias(libs.plugins.kotlinJvm)
-	alias(libs.plugins.kotlinSpring)
-	alias(libs.plugins.springBoot)
-	alias(libs.plugins.springDependencyManagement)
+	alias(libs.plugins.kotlinSerialization)
+	application
 }
 
 group = "be.compuwave.toudin"
 version = "1.0.0"
-springBoot {
-	mainClass.set("be.compuwave.toudin.ToudinApplicationKt")
-}
 
-tasks.processResources {
-	val applicationProperties = mapOf(
-		"applicationTitle" to rootProject.name,
-		"applicationVersion" to project.version.toString()
+application {
+	mainClass.set("be.compuwave.toudin.ToudinApplicationKt")
+	applicationDefaultJvmArgs = listOf(
+		"--enable-native-access=ALL-UNNAMED",
+		"-Dtoudin.version=${project.version}",
+		"-Dktor.version=${libs.versions.ktor.get()}"
 	)
-	inputs.properties(applicationProperties)
-	filesMatching("config/application.yml") {
-		expand(applicationProperties)
-	}
 }
 
 dependencies {
 	api(project(":core"))
-	// Kotlin
-	implementation(libs.spring.boot.kotlinx.serialization.json)
+	implementation(libs.ktor.server.core)
+	implementation(libs.ktor.server.netty)
+	implementation(libs.ktor.server.content.negotiation)
+	implementation(libs.ktor.serialization.kotlinx.json)
+	implementation(libs.koin.ktor)
 	implementation(libs.kotlinx.serialization.json)
-	
-	// Spring
-	implementation(libs.spring.boot.starter.web)
-	implementation(libs.spring.boot.starter.actuator)
-	developmentOnly(libs.spring.boot.devtools)
-	testImplementation(libs.spring.boot.starter.test)
+	implementation(libs.kotlinLogging)
+	implementation(libs.logback)
+	testImplementation(libs.ktor.server.test.host)
+	testImplementation(libs.kotlin.test.junit5)
 }
 
 tasks.test {

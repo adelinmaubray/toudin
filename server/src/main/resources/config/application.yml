@@ -1,8 +1,0 @@
-application:
-    title: "${applicationTitle}"
-    version: "${applicationVersion}"
-
-spring:
-    http:
-        converters:
-            preferred-json-mapper: kotlin-serialization

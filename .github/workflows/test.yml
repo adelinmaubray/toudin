@@ -26,7 +26,7 @@ jobs:
         run: ./gradlew :server:test :app:shared:testAndroidHostTest :app:shared:jvmTest
 
   backend:
-    name: Spring Boot package
+    name: Ktor package
     runs-on: ubuntu-latest
     needs: tests
     steps:
@@ -39,8 +39,8 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Package Spring Boot application
-        run: ./gradlew :server:bootJar
+      - name: Package Ktor application
+        run: ./gradlew :server:distZip
 
   android:
     name: Android build

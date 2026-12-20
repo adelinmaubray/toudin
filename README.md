@@ -16,7 +16,7 @@ This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM
   The most important subfolder is [commonMain](./core/src/commonMain/kotlin). If preferred, you
   can add code to the platform-specific folders here too.
 
-* [/server](./server/src/main/kotlin) is for the Spring Boot server application.
+* [/server](./server/src/main/kotlin) is for the Ktor server application.
 
 ### Running the apps
 
@@ -26,7 +26,7 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 - Desktop app:
 	- Hot reload: `./gradlew :app:desktopApp:hotRun --auto`
 	- Standard run: `./gradlew :app:desktopApp:run`
-- Server: `./gradlew :server:bootRun`
+- Server: `./gradlew :server:run`
 - Web app:
 	- Wasm target (faster, modern browsers): `./gradlew :app:webApp:wasmJsBrowserDevelopmentRun`
 - iOS app: open the [/app/iosApp](./app/iosApp) directory in Xcode and run it from there.

@@ -1,11 +1,20 @@
 package be.compuwave.toudin
 
-import org.springframework.boot.autoconfigure.SpringBootApplication
-import org.springframework.boot.runApplication
-
-@SpringBootApplication
-class ToudinApplication
+import io.ktor.server.netty.*
 
 fun main(args: Array<String>) {
-	runApplication<ToudinApplication>(*args)
+	println(
+		"""  _______          _____  _
+ |__   __|        |  __ \(_)
+    | | ___  _   _| |  | |_ _ __
+    | |/ _ \| | | | |  | | | '_ \
+    | | (_) | |_| | |__| | | | | |
+    |_|\___/ \__,_|_____/|_|_| |_|""".trimEnd()
+	)
+	println()
+	println("  Project version: ${System.getProperty("toudin.version", "unknown")}")
+	println("  Ktor version: ${System.getProperty("ktor.version", "unknown")}")
+	println()
+	
+	EngineMain.main(args)
 }
