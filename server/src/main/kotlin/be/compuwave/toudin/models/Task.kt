@@ -7,7 +7,7 @@ import kotlin.uuid.Uuid
 data class Task(
 	val id: Uuid?,
 	val parentTask: Uuid?,
-	val listId: Uuid,
+	val tasksList: TasksList,
 	val dueDate: LocalDate?,
 	val reminder: LocalDateTime?,
 	val note: String?,

@@ -1,8 +1,6 @@
 package be.compuwave.toudin.repositories
 
-import be.compuwave.toudin.database.ListTable
-import be.compuwave.toudin.database.TaskEntity
-import be.compuwave.toudin.database.TaskTable
+import be.compuwave.toudin.database.*
 import be.compuwave.toudin.models.Task
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.sync.Mutex
@@ -11,8 +9,10 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.SchemaUtils
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
+import org.koin.core.annotation.Singleton
 import kotlin.uuid.Uuid
 
+@Singleton
 class TaskRepository(private val database: R2dbcDatabase) {
 	private val initializationLock = Mutex()
 	private var initialized = false
@@ -20,14 +20,14 @@ class TaskRepository(private val database: R2dbcDatabase) {
 	suspend fun findAll(): List<Task> {
 		ensureTable()
 		return suspendTransaction(db = database) {
-			TaskEntity.all().toList().map { it.toTaskEntity() }
+			TaskDao.all().toList().map { it.toTaskEntity() }
 		}
 	}
 	
 	suspend fun findById(id: Uuid): Task? {
 		ensureTable()
 		return suspendTransaction(db = database) {
-			TaskEntity.findById(id)?.toTaskEntity()
+			TaskDao.findById(id)?.toTaskEntity()
 		}
 	}
 	
@@ -35,9 +35,9 @@ class TaskRepository(private val database: R2dbcDatabase) {
 		ensureTable()
 		return suspendTransaction(db = database) {
 			val entity = task.id?.let { id ->
-				if (TaskEntity.findById(id) != null) return@suspendTransaction null
-				TaskEntity.newSuspend(id) { updateProperties(task) }
-			} ?: TaskEntity.newSuspend { updateProperties(task) }
+				if (TaskDao.findById(id) != null) return@suspendTransaction null
+				TaskDao.newSuspend(id) { updateProperties(task) }
+			} ?: TaskDao.newSuspend { updateProperties(task) }
 			entity.toTaskEntity()
 		}
 	}
@@ -45,7 +45,7 @@ class TaskRepository(private val database: R2dbcDatabase) {
 	suspend fun update(task: Task): Boolean {
 		ensureTable()
 		return suspendTransaction(db = database) {
-			val record = task.id?.let { TaskEntity.findById(it) } ?: return@suspendTransaction false
+			val record = task.id?.let { TaskDao.findById(it) } ?: return@suspendTransaction false
 			record.updateProperties(task)
 			true
 		}
@@ -54,7 +54,7 @@ class TaskRepository(private val database: R2dbcDatabase) {
 	suspend fun delete(id: Uuid): Boolean {
 		ensureTable()
 		return suspendTransaction(db = database) {
-			val record = TaskEntity.findById(id) ?: return@suspendTransaction false
+			val record = TaskDao.findById(id) ?: return@suspendTransaction false
 			record.deleteSubtree()
 			true
 		}
@@ -66,7 +66,7 @@ class TaskRepository(private val database: R2dbcDatabase) {
 		try {
 			if (!initialized) {
 				suspendTransaction(db = database) {
-					SchemaUtils.create(ListTable, TaskTable)
+					SchemaUtils.create(UserTable, TasksListTable, TaskTable)
 				}
 				initialized = true
 			}
@@ -75,9 +75,9 @@ class TaskRepository(private val database: R2dbcDatabase) {
 		}
 	}
 	
-	private fun TaskEntity.updateProperties(task: Task) {
+	private fun TaskDao.updateProperties(task: Task) {
 		parentTask = task.parentTask?.let { EntityID(it, TaskTable) }
-		listId = EntityID(task.listId, ListTable)
+		listId = EntityID(requireNotNull(task.tasksList.id) { "Task list id is required" }, TasksListTable)
 		dueDate = task.dueDate
 		reminder = task.reminder
 		note = task.note
@@ -85,19 +85,23 @@ class TaskRepository(private val database: R2dbcDatabase) {
 		isCompleted = task.isCompleted
 	}
 	
-	private fun TaskEntity.toTaskEntity(): Task = Task(
-		id = id.value,
-		parentTask = parentTask?.value,
-		listId = listId.value,
-		dueDate = dueDate,
-		reminder = reminder,
-		note = note,
-		isImportant = isImportant,
-		isCompleted = isCompleted,
-	)
+	private suspend fun TaskDao.toTaskEntity(): Task {
+		val tasksList = TasksListDao.findById(listId.value)?.toListEntity()
+			?: error("Task list ${listId.value} not found")
+		return Task(
+			id = id.value,
+			parentTask = parentTask?.value,
+			tasksList = tasksList,
+			dueDate = dueDate,
+			reminder = reminder,
+			note = note,
+			isImportant = isImportant,
+			isCompleted = isCompleted,
+		)
+	}
 	
-	private suspend fun TaskEntity.deleteSubtree() {
-		TaskEntity.find { TaskTable.parentTask eq id }.toList().forEach { it.deleteSubtree() }
+	private suspend fun TaskDao.deleteSubtree() {
+		TaskDao.find { TaskTable.parentTask eq id }.toList().forEach { it.deleteSubtree() }
 		delete()
 	}
 }

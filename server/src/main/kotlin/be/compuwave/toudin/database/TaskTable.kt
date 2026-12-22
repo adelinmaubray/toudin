@@ -11,7 +11,7 @@ import kotlin.uuid.Uuid
 
 object TaskTable : UuidTable("task") {
 	val parentTask = reference("parent_task", this).nullable()
-	val listId = reference("list_id", ListTable)
+	val listId = reference("list_id", TasksListTable)
 	val dueDate = date("due_date").nullable()
 	val reminder = datetime("reminder").nullable()
 	val note = text("note").nullable()
@@ -20,8 +20,8 @@ object TaskTable : UuidTable("task") {
 }
 
 @OptIn(ExperimentalR2dbcDaoApi::class)
-class TaskEntity(id: EntityID<Uuid>) : UuidEntity(id) {
-	companion object : UuidEntityClass<TaskEntity>(TaskTable)
+class TaskDao(id: EntityID<Uuid>) : UuidEntity(id) {
+	companion object : UuidEntityClass<TaskDao>(TaskTable)
 	
 	var parentTask by TaskTable.parentTask
 	var listId by TaskTable.listId

@@ -4,8 +4,10 @@ import be.compuwave.toudin.exceptions.TaskConflictException
 import be.compuwave.toudin.exceptions.TaskNotFoundException
 import be.compuwave.toudin.models.Task
 import be.compuwave.toudin.repositories.TaskRepository
+import org.koin.core.annotation.Singleton
 import kotlin.uuid.Uuid
 
+@Singleton
 class TaskService(private val taskRepository: TaskRepository) {
 	suspend fun findAll(): List<Task> = taskRepository.findAll()
 

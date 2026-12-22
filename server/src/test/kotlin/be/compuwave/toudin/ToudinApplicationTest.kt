@@ -1,10 +1,15 @@
 package be.compuwave.toudin
 
 import be.compuwave.toudin.database.DatabaseFactory
-import be.compuwave.toudin.database.ListTable
+import be.compuwave.toudin.database.TasksListDao
+import be.compuwave.toudin.database.TasksListTable
+import be.compuwave.toudin.database.UserTable
 import be.compuwave.toudin.dto.UserDto
 import be.compuwave.toudin.dto.tasks.DetailsTaskDto
 import be.compuwave.toudin.dto.tasks.TaskModificationDto
+import be.compuwave.toudin.models.User
+import be.compuwave.toudin.repositories.ListRepository
+import be.compuwave.toudin.repositories.UserRepository
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
@@ -25,8 +30,8 @@ import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import org.slf4j.LoggerFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 class ToudinApplicationTest {
@@ -77,15 +82,61 @@ class ToudinApplicationTest {
 	}
 
 	@Test
-	@OptIn(ExperimentalUuidApi::class)
+	fun userRepositorySupportsCrudAndTaskListReferences() = testApplication {
+		val database = DatabaseFactory.create()
+		val repository = UserRepository(database)
+		val user = User(
+			id = null,
+			name = "Doe",
+			firstName = "Jane",
+			email = "jane.doe@example.com",
+			avatar = null,
+		)
+
+		val createdUser = requireNotNull(repository.create(user))
+		val userId = requireNotNull(createdUser.id)
+		assertEquals(user.copy(id = userId), createdUser)
+		assertEquals(createdUser, repository.findById(userId))
+		assertTrue(repository.findAll().contains(createdUser))
+
+		val updatedUser = createdUser.copy(name = "Smith", avatar = "avatar.png")
+		assertTrue(repository.update(updatedUser))
+		assertEquals(updatedUser, repository.findById(userId))
+
+		val listId = Uuid.random()
+		suspendTransaction(db = database) {
+			SchemaUtils.create(UserTable, TasksListTable)
+			TasksListDao.newSuspend(listId) {
+				this.userId = EntityID(userId, UserTable)
+				iconId = null
+				title = "Tasks"
+				order = 0
+			}
+		}
+		assertEquals(userId, ListRepository(database).findById(listId)?.userId)
+
+		ListRepository(database).delete(listId)
+		assertTrue(repository.delete(userId))
+		assertNull(repository.findById(userId))
+	}
+
+	@Test
 	fun taskCreationGeneratesMissingId() = testApplication {
 		val database = DatabaseFactory.create()
 		val listId = Uuid.random()
+		val userId = Uuid.random()
 		suspendTransaction(db = database) {
-			SchemaUtils.create(ListTable)
-			ListTable.insert {
-				it[ListTable.id] = EntityID(listId, ListTable)
-				it[userId] = 7L
+			SchemaUtils.create(UserTable, TasksListTable)
+			UserTable.insert {
+				it[UserTable.id] = EntityID(userId, UserTable)
+				it[UserTable.name] = "Doe"
+				it[UserTable.firstName] = "Jane"
+				it[UserTable.email] = "jane.doe@example.com"
+			}
+			TasksListTable.insert {
+				it[TasksListTable.id] = EntityID(listId, TasksListTable)
+				it[TasksListTable.userId] = EntityID(userId, UserTable)
+				it[TasksListTable.title] = "Tasks"
 			}
 		}
 
@@ -109,17 +160,24 @@ class ToudinApplicationTest {
 	}
 
 	@Test
-	@OptIn(ExperimentalUuidApi::class)
 	fun taskRoutesSupportCrud() = testApplication {
 		val database = DatabaseFactory.create()
 		val listId = Uuid.random()
 		val id = Uuid.random()
 		val subtaskId = Uuid.random()
+		val userId = Uuid.random()
 		suspendTransaction(db = database) {
-			SchemaUtils.create(ListTable)
-			ListTable.insert {
-				it[ListTable.id] = EntityID(listId, ListTable)
-				it[userId] = 7L
+			SchemaUtils.create(UserTable, TasksListTable)
+			UserTable.insert {
+				it[UserTable.id] = EntityID(userId, UserTable)
+				it[UserTable.name] = "Doe"
+				it[UserTable.firstName] = "Jane"
+				it[UserTable.email] = "jane.doe@example.com"
+			}
+			TasksListTable.insert {
+				it[TasksListTable.id] = EntityID(listId, TasksListTable)
+				it[TasksListTable.userId] = EntityID(userId, UserTable)
+				it[TasksListTable.title] = "Tasks"
 			}
 		}
 

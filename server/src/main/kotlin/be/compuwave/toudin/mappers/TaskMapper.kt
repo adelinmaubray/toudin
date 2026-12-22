@@ -3,14 +3,33 @@ package be.compuwave.toudin.mappers
 import be.compuwave.toudin.dto.tasks.DetailsTaskDto
 import be.compuwave.toudin.dto.tasks.TaskModificationDto
 import be.compuwave.toudin.models.Task
-import com.syouth.kmapper.processor_annotations.Mapper
+import be.compuwave.toudin.models.TasksList
+import org.koin.core.annotation.Singleton
 import kotlin.uuid.Uuid
 
-@Mapper
-interface TaskMapper {
-	fun toEntity(taskModificationDto: TaskModificationDto): Task
+@Singleton
+class TaskMapper {
+	fun toEntity(taskModificationDto: TaskModificationDto, tasksList: TasksList): Task = Task(
+		id = taskModificationDto.id,
+		parentTask = taskModificationDto.parentTask,
+		tasksList = tasksList,
+		dueDate = taskModificationDto.dueDate,
+		reminder = taskModificationDto.reminder,
+		note = taskModificationDto.note,
+		isImportant = taskModificationDto.isImportant,
+		isCompleted = taskModificationDto.isCompleted,
+	)
 
-	fun toModificationDto(task: Task): TaskModificationDto
+	fun toModificationDto(task: Task): TaskModificationDto = TaskModificationDto(
+		parentTask = task.parentTask,
+		listId = requireNotNull(task.tasksList.id) { "Task list id is required" },
+		id = task.id,
+		dueDate = task.dueDate,
+		reminder = task.reminder,
+		note = task.note,
+		isImportant = task.isImportant,
+		isCompleted = task.isCompleted,
+	)
 
 	fun toDto(taskEntities: List<Task>): List<DetailsTaskDto> {
 		val subtasksByParentId = taskEntities.groupBy { it.parentTask }
