@@ -1,22 +1,27 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM), Server.
+# TouDin
 
-* [/app/iosApp](./app/iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+Toudin is a Kotlin Multiplatform project with shared Compose UI for Android, iOS, desktop (JVM), and the browser (WebAssembly), alongside a Ktor server.
 
-* [/app/shared](./app/shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-	- [commonMain](./app/shared/src/commonMain/kotlin) is for code that’s common for all targets.
-	- Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-	  For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-	  the [iosMain](./app/shared/src/iosMain/kotlin) folder would be the right place for such calls.
-	  Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./app/shared/src/jvmMain/kotlin)
-	  folder is the appropriate location.
+### Project modules
 
-* [/core](./core/src) is for the code that will be shared between all targets in the project.
-  The most important subfolder is [commonMain](./core/src/commonMain/kotlin). If preferred, you
-  can add code to the platform-specific folders here too.
+- [`app:shared`](./app/shared/src) contains the Compose UI shared by the client applications. Its targets are Android, iOS, JVM, and WebAssembly; platform-specific code belongs in the corresponding source set, such as [`iosMain`](./app/shared/src/iosMain/kotlin) or [`jvmMain`](./app/shared/src/jvmMain/kotlin).
+- [`app:androidApp`](./app/androidApp) is the Android application entry point, and [`app:desktopApp`](./app/desktopApp) and [`app:webApp`](./app/webApp) launch the shared UI on desktop and in a browser.
+- [`app/iosApp`](./app/iosApp) is the native iOS host application and Xcode entry point for the shared UI.
+- [`core`](./core/src) contains multiplatform data shared by the client and server, including serializable task and user DTOs. Its targets are Android, iOS, JVM, and WebAssembly.
+- [`server`](./server/src/main/kotlin) is the JVM backend. It provides task and health endpoints, dependency injection, and database access. It defaults to an in-memory H2 database; PostgreSQL R2DBC is also available.
 
-* [/server](./server/src/main/kotlin) is for the Ktor server application.
+### Main libraries
+
+- **Compose Multiplatform** provides the shared UI, including Material 3: [GitHub README](https://github.com/JetBrains/compose-multiplatform).
+- **kotlinx.serialization** handles JSON and DTO serialization: [GitHub README](https://github.com/Kotlin/kotlinx.serialization).
+- **kotlinx-datetime** provides multiplatform date and time types: [GitHub README](https://github.com/Kotlin/kotlinx-datetime).
+- **kMapper** generates type-safe mappings between data classes: [GitHub README](https://github.com/s0nicyouth/kmapper).
+- **Ktor** provides the HTTP server and JSON content negotiation: [GitHub README](https://github.com/ktorio/ktor).
+- **Koin** provides server dependency injection: [GitHub README](https://github.com/InsertKoinIO/koin).
+- **Exposed** provides database access, with R2DBC drivers for PostgreSQL and H2: [Exposed README](https://github.com/JetBrains/Exposed), [PostgreSQL R2DBC README](https://github.com/pgjdbc/r2dbc-postgresql), [H2 R2DBC README](https://github.com/r2dbc/r2dbc-h2).
+- **Kotlin Logging** and **Logback** provide server logging: [Kotlin Logging README](https://github.com/oshai/kotlin-logging), [Logback README](https://github.com/qos-ch/logback).
+
+Dependency versions are maintained in [`gradle/libs.versions.toml`](./gradle/libs.versions.toml).
 
 ### Running the apps
 
@@ -42,11 +47,16 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 	- Wasm target: `./gradlew :app:shared:wasmJsTest`
 - iOS tests: `./gradlew :app:shared:iosSimulatorArm64Test`
 
----
+### Task API datasource
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
+The server exposes task CRUD at `/tasks` and `/tasks/{id}` using UUID task IDs. Task objects include a numeric `userId`; tasks are stored in normalized columns, with `parent_task` referencing the parent row to represent subtasks. It uses Exposed DAO with R2DBC for non-blocking database access. To use PostgreSQL, set `DATABASE_URL` to an R2DBC URL and provide credentials if required:
 
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
+```sh
+DATABASE_URL="r2dbc:postgresql://localhost:5432/toudin" \
+DATABASE_USER="postgres" \
+DATABASE_PASSWORD="password" \
+./gradlew :server:run
+```
+
+`DATABASE_USER` and `DATABASE_PASSWORD` are optional. If `DATABASE_URL` is unset, the server uses an in-memory H2 database for local development.
+Existing databases need a migration that adds and backfills the non-null `user_id` column before deploying this schema change.

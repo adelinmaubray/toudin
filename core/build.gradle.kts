@@ -1,9 +1,11 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)
 	alias(libs.plugins.androidMultiplatformLibrary)
 	alias(libs.plugins.kotlinSerialization)
+	alias(libs.plugins.ksp)
 }
 
 kotlin {
@@ -32,12 +34,31 @@ kotlin {
 		}
 	}
 	sourceSets {
+		named("commonMain") {
+			kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
+		}
 		commonMain.dependencies {
 			api(libs.kotlinx.datetime)
 			api(libs.kotlinx.serialization.json)
+			api(libs.kmapper.annotations)
+			api(libs.kmapper.converters)
 		}
 		commonTest.dependencies {
 			implementation(libs.kotlin.test)
 		}
+	}
+}
+
+dependencies {
+	add("kspCommonMainMetadata", libs.kmapper.processor)
+}
+
+tasks.matching { it.name.startsWith("ksp") && it.name != "kspCommonMainKotlinMetadata" }.configureEach {
+	dependsOn("kspCommonMainKotlinMetadata")
+}
+
+tasks.withType<KotlinCompilationTask<*>>().configureEach {
+	if (name != "kspCommonMainKotlinMetadata") {
+		dependsOn("kspCommonMainKotlinMetadata")
 	}
 }
