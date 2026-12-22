@@ -20,7 +20,7 @@ class TaskFacade(
 	suspend fun findById(id: String?): DetailsTaskDto {
 		val taskId = id.toUuid()
 		val task = taskService.findById(taskId) ?: throw TaskNotFoundException(id ?: "")
-		TODO("Get subtasks")
+		return taskMapper.toDto(task, taskService.findAll())
 	}
 	
 	suspend fun create(task: TaskModificationDto): TaskModificationDto {

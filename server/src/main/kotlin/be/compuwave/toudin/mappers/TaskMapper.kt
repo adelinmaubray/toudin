@@ -36,6 +36,9 @@ class TaskMapper {
 		return taskEntities.filter { it.parentTask == null }.map { toDto(it, subtasksByParentId) }
 	}
 
+	fun toDto(task: Task, taskEntities: List<Task>): DetailsTaskDto =
+		toDto(task, taskEntities.groupBy { it.parentTask })
+
 	private fun toDto(task: Task, subtasksByParentId: Map<Uuid?, List<Task>>): DetailsTaskDto =
 		DetailsTaskDto(
 			subtasks = subtasksByParentId[task.id].orEmpty().map { toDto(it, subtasksByParentId) },
